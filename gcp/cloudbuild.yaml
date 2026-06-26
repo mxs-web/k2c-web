@@ -1,0 +1,36 @@
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: mxs-technologies
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - gcp/Dockerfile.cloudrun
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/mxs-technologies/${_SERVICE}:$SHORT_SHA
+      - .
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/mxs-technologies/${_SERVICE}:$SHORT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/mxs-technologies/${_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --memory=1Gi
+      - --cpu=1
+      - --set-env-vars=APP_ENV=production,DATA_DIR=/app/data,UPLOAD_DIR=/app/uploads,DATABASE_URL=sqlite:////app/data/mxs_technologies.db,CORS_ORIGINS=*
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/mxs-technologies/${_SERVICE}:$SHORT_SHA
